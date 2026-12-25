@@ -3,7 +3,7 @@
   --veil: #12041f99;
   --pale: #f1e6ff;
   --curse: #c4a1e8;
-  --day: #ffffff; --day-veil: #ffffffb3; --ink: #0b1030; --ink-wash: #33529c;
+  --sun: #a83a26; /* the title slip in Hiroshige's print */
   --body: "Zen Kaku Gothic New", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --edge: clamp(1rem, 3vw, 2.5rem);
 }
@@ -93,11 +93,12 @@ nav a:hover { color: var(--curse); }
 }
 [data-phase="strike"] header, [data-phase="open"] header, [data-phase="entering"] header { background: none; } /* the impact frame fills the whole screen */
 
-/* In the white universe light and dark change places. */
-[data-phase="void"] { --night: var(--day); --veil: var(--day-veil); --pale: var(--ink); --curse: var(--ink-wash); }
-[data-phase="void"] header { background: none; color: var(--pale); }
+/* The valley beyond the gate. Each page link is laid over its animal. */
+#valley { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+[data-phase="void"] #valley { visibility: visible; }
+.stage[data-phase="void"] { cursor: default; }
+[data-phase="void"] header { background: none; }
 
-/* The field becomes a table of contents after crossing. */
 :root { --serif: "Iowan Old Style", "Baskerville", "Times New Roman", "Songti TC", serif; }
 .mast h1, .inscription { font: 500 1.63rem/1 var(--serif); letter-spacing: -.025em; }
 .mast h1::before, .inscription::before {
@@ -108,24 +109,22 @@ nav a:hover { color: var(--curse); }
 :is([data-phase="strike"],[data-phase="open"],[data-phase="entering"],[data-phase="closing"]) .mast {
   opacity: 0; visibility: hidden; pointer-events: none;
 }
-[data-phase="void"] .mast { color: #131e34; pointer-events: none; }
-[data-phase="void"] .mast nav {
-  position: absolute; top: 50vh; top: 50dvh; right: 8vw; transform: translateY(-50%);
-  display: grid; grid-template-columns:1fr; width: min(34vw,33rem); pointer-events: auto; counter-reset: page;
-  animation: wake .85s .48s both;
+[data-phase="void"] .mast { padding: 0; pointer-events: none; }
+[data-phase="void"] .mast h1 { padding: calc(var(--edge) * .7) var(--edge); text-shadow: 0 0 .5rem #15171d; }
+[data-phase="void"] .mast nav { pointer-events: auto; }
+[data-phase="void"] .mast nav a { position: absolute; top: 0; left: 0; width: var(--w); height: var(--h); transform: translate(var(--x), var(--y)); padding: 0; font-size: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+[data-phase="void"] .mast nav a:focus-visible { outline-color: var(--sun); }
+[data-phase="void"] .mast nav a::after { /* the red title slip of the print, one for each animal */
+  content: attr(data-page) / ""; position: absolute; top: calc(100% + .5rem); left: 50%; transform: translate(-50%, .4rem);
+  padding: .5rem .875rem; white-space: nowrap; opacity: 0;
+  color: #fff6e6; background: var(--sun); text-shadow: none; font: 500 1.125rem/1.2 var(--serif);
+  transition: opacity .2s, transform .2s; animation: slip 3.4s .5s;
 }
-[data-phase="void"] .mast nav a {
-  display: flex; align-items: center; gap: 1.25rem; padding: min(2.1vh,1.6rem) 0;
-  color: #131e34; text-shadow: none; border-bottom: 1px solid #26395740;
-  font: 400 clamp(1.5rem,3vw,3rem)/1.25 var(--serif); letter-spacing: -.025em;
-  transition: color .22s, padding .22s;
+@keyframes slip { 12%, 78% { opacity: 1; transform: translate(-50%, 0); } } /* shown once on arrival */
+[data-phase="void"] .mast nav a:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+@media (hover: none) { /* nothing to hover with: the slips stay out */
+  [data-phase="void"] .mast nav a::after { opacity: 1; transform: translate(-50%, 0); top: 100%; padding: .25rem .5rem; font-size: .9375rem; }
 }
-[data-phase="void"] .mast nav a::before {
-  counter-increment: page; content: counter(page,decimal-leading-zero);
-  color: #8e4239; font: 500 .74rem/1 var(--body); letter-spacing: .1em;
-}
-[data-phase="void"] .mast nav a::after { content: "↗"; font: 400 .55em var(--body); margin-left: auto; }
-[data-phase="void"] .mast nav a:hover { color:#8e4239; padding-left:.25em; }
 [data-phase="void"] #close { background: #f8f9fbe6; color: #1b2c49; border-color: #34435b80; }
 [data-phase="void"] #close:hover { background:#1b2c49; color:#fff; }
 
@@ -227,21 +226,12 @@ nav a:hover { color: var(--curse); }
   .pages p { font-size:1rem; line-height:1.65; }
   .pages .contact { gap:1rem; }
 }
-@media (max-aspect-ratio: 1/1) {
-  [data-phase="void"] .mast nav {
-    top:49dvh; right:10vw; width:80vw; transform:none;
-  }
-  [data-phase="void"] .mast nav a {
-    font-size:clamp(1.18rem,3.2dvh,2rem); padding: .98dvh 0; gap:1rem;
-  }
-}
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  [data-phase="void"] .mast nav { width:39vw; right:5vw; }
-  [data-phase="void"] .mast nav a { font-size:clamp(1rem,5.8vh,1.6rem); padding:2vh 0; gap:.65rem; }
   .action { min-width:6rem; padding:.55rem 1rem; font-size:.85rem; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .pages section.selected, [data-phase="void"] .mast nav { animation:none; }
+  .pages section.selected { animation:none; }
+  [data-phase="void"] .mast nav a::after { transition:none; animation:none; }
 }
 
 @media (min-width:52.01rem) and (max-width:67rem) {

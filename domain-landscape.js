@@ -2,13 +2,14 @@
 // Cleveland Museum of Art, 1930.180, Open Access.
 // https://www.clevelandart.org/art/1930.180
 // Coordinates below are in the 1500-unit-wide print, before framing.
-const W = 1500, H = W * 1698/3400;
+export const W = 1500, H = W * 1698/3400;
 const TAU = Math.PI*2;
 const part = x => x-Math.floor(x);
 const smooth = x => x*x*(3-2*x);
 const focus = [1,0,.54,.16,1];
 
-function weather(ctx) {
+// between: painted after the river and before the falling snow
+export function weather(ctx, between) {
   let seed=1857;
   const random = () => (seed=seed*16807%2147483647)/2147483647;
   const flakes = Array.from({length:780},(_,i)=>{
@@ -128,6 +129,8 @@ function weather(ctx) {
       ctx.fill();
       ctx.restore();
     }
+
+    between?.();
 
     const gust=28*Math.sin(.51*time)+11*Math.sin(.87*time);
     ctx.fillStyle='#fffdf5';

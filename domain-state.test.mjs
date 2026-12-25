@@ -58,7 +58,7 @@ assert.equal(w.phase, 'entering');
 assert.equal(crossing(w), 0);
 assert.equal(close(w), w);
 assert.ok(Math.abs(step(s, .55).t - .05) < 1e-8, 'carry time across frames');
-assert.equal(step(release(full), 99).phase, 'void', 'reduced motion skips to the black sun');
+assert.equal(step(release(full), 99).phase, 'void', 'reduced motion skips to the valley');
 assert.equal(run(release(full), FEEL.travel + .5 + FEEL.enter + .1).phase, 'void');
 w = run(w, FEEL.enter + .1);
 assert.equal(w.phase, 'void');

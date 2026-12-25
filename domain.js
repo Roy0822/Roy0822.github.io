@@ -1,10 +1,9 @@
-import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step } from './domain-state.js?v=9';
-import { showIntro, skyShader } from './domain-intro.js?v=9';
-import { waveShader, createSparks } from './domain-wave.js?v=9';
-import { createHand } from './domain-hand.js?v=9';
-import { airborneInk } from './domain-ink.js?v=9';
-import { createVoid } from './domain-void.js?v=9';
-import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=9';
+import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step } from './domain-state.js?v=14';
+import { showIntro, skyShader } from './domain-intro.js?v=14';
+import { waveShader, createSparks } from './domain-wave.js?v=14';
+import { createHand } from './domain-hand.js?v=14';
+import { createVoid } from './domain-void.js?v=14';
+import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=14';
 
 const T = THREE, $ = (id) => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), closeButton = $('close'), status = $('status');
@@ -47,7 +46,7 @@ void main(){
 const finalShader = `
 varying vec2 vUv;
 uniform sampler2D tScene, tHand, tVoid;
-uniform float uAspect, uTime, uCharge, uTravel, uSpeed, uFlow, uHand, uVoid, uSpillSeed;
+uniform float uAspect, uTime, uCharge, uTravel, uSpeed, uFlow, uHand, uVoid;
 uniform vec2 uTip, uGate;
 ${NOISE}
 ${skyShader}
@@ -139,32 +138,12 @@ void main(){
        * hand.a * (.05*uCharge + .15*uPulse) * exp(-r*2.);
   c *= 1. - .45 * pow(length((vUv - .5) * vec2(1.05, 1.)) * 1.35, 2.6) * uReveal;
   c = speedLines(c, p);
-  if (uVoid > 0.) { // white spills out of the gate like thrown paint
-    // Successive washes overtake one another at different depths. The
-    // last layer reveals the actual scene behind the airborne droplets.
+  if (uVoid > 0.) { // the gate opens on daylight and drifting snow mist, and the valley stands in it
     vec2 o = p - uGate;
-    float d = length(o);
-    vec2 dir = o/max(d,.001);
-    vec3 paper = texture2D(tVoid,vUv).rgb;
-    for(int i=0;i<3;i++){
-      float layer = float(i);
-      float f = clamp((uVoid-.125*layer)/(.78-.04*layer),0.,1.);
-      if(f<=0.) continue;
-      float z = 1.45-f*.88;
-      vec2 brush = o*z + uSpillSeed + layer*17.;
-      float turn = (.47*layer-.68)*d + f*.49 + .59*noise(brush*1.42);
-      vec2 ray = mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*dir;
-      float streak = noise(ray*5.7+layer*7.+uSpillSeed);
-      float grain = fbm(brush*5.5)+.21*noise(brush*49.);
-      float extent = f*(.82+uAspect*.63)*(.74+.19*grain+.42*pow(streak,3.));
-      float front = d*z-mix(extent,uAspect+1.9,smoothstep(.62,1.,f))+1.24*(grain-.55)*sqrt(f);
-      float blur = i==0 ? .07 : .014;
-      float cover = (1.-smoothstep(-blur,blur,front))*smoothstep(0.,.07,f);
-      vec3 wash = mix(vec3(.034,.059,.128),vec3(.38,.53,.75),grain);
-      if(i==1) wash=mix(vec3(.51,.65,.79),vec3(.96,.98,1.),grain);
-      if(i==2) wash=mix(paper*vec3(.72,.81,.93),paper,smoothstep(.24,.79,f));
-      c = mix(c,wash - .15*exp(-abs(front)*16.),cover);
-    }
+    float reach = uVoid * uVoid * (uAspect + 2.4), d = length(o) + (fbm(o * 2.3 - uTime * .3) - .5) * .9 * min(1., uVoid * 2.);
+    vec3 light = mix(vec3(.98, .96, .91), texture2D(tVoid, vUv).rgb, smoothstep(.1, .95, reach - d));
+    c += vec3(.95, .86, .7) * exp(-max(0., d - reach) * 4.) * smoothstep(0., .2, uVoid) * .4;
+    c = mix(c, light, smoothstep(-.28, .06, reach - d));
   }
   c += (jitter - .5) * .029 * uReveal;
   gl_FragColor = vec4(c, 1.);
@@ -172,22 +151,23 @@ void main(){
 
 let state = initial(), clock = 0, last = 0, flow = 0, slow = 0, quality = 1, skyStart = 0, keyboardEntry = false, view = { w: 1, h: 1, end: 9.6 };
 let aim = [0, 0], look = [0, 0], cameraZ = START, speed = 0, arrived = 0;
-let renderer, world, hand, sparks, beyond, plumes, camera, sceneTarget, handTarget, voidTarget, voidQuad, finalQuad, shared;
+let renderer, world, hand, sparks, beyond, valley, camera, sceneTarget, handTarget, finalQuad, shared;
 
 async function build(fontReady) {
   shared = {
     uTime: { value: 0 }, uCharge: { value: 0 }, uWind: { value: 0 }, uPixels: { value: 1 }, uCamera: { value: START }, uRift: { value: 0 }, uOpen: { value: 0 }, uNear: { value: 0 },
-    uAspect: { value: 1 }, uTravel: { value: 0 }, uWalked: { value: 0 }, uBurstAge: { value: -1 }, uImpact: { value: false },
+    uAspect: { value: 1 }, uTravel: { value: 0 }, uWalked: { value: 0 }, uBurstAge: { value: -1 }, uImpact: { value: false }, uValley: { value: null },
   };
   renderer.setClearColor(0, 0);
   const background = new T.TextureLoader().loadAsync('assets/domain/onnen.webp');
   let texture;
-  [world, hand, texture] = await Promise.all([createWorld(shared, fontReady), createHand(shared), background]);
+  [world, hand, beyond, texture] = await Promise.all([createWorld(shared, fontReady), createHand(shared), createVoid(stage), background]);
   sparks = createSparks(shared);
   world.scene.add(sparks);
-  beyond = createVoid(shared);
-  plumes = airborneInk(shared);
-  voidQuad = quad(beyond.material);
+  valley = new T.CanvasTexture(beyond.canvas);
+  valley.minFilter = T.LinearFilter;
+  valley.generateMipmaps = false;
+  shared.uValley.value = valley;
   const plate = quad(new T.ShaderMaterial({
     uniforms: { ...shared, uPlate: { value: texture } },
     vertexShader: FULLSCREEN, fragmentShader: plateShader, depthTest: false, depthWrite: false,
@@ -197,12 +177,11 @@ async function build(fontReady) {
   camera = new T.PerspectiveCamera(2 * Math.atan(.5) * 180 / Math.PI, 1, .1, START + 40);
   sceneTarget = new T.WebGLMultisampleRenderTarget(4, 4, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
   handTarget = new T.WebGLMultisampleRenderTarget(4, 4, { encoding: T.sRGBEncoding });
-  voidTarget = new T.WebGLRenderTarget(4, 4, { depthBuffer: false });
   finalQuad = quad(new T.ShaderMaterial({
     uniforms: {
-      ...shared, tScene: { value: sceneTarget.texture }, tHand: { value: handTarget.texture }, tVoid: { value: voidTarget.texture }, uVoid: { value: 0 }, uGate: { value: new T.Vector2() }, uTip: { value: new T.Vector2() },
+      ...shared, tScene: { value: sceneTarget.texture }, tHand: { value: handTarget.texture }, tVoid: shared.uValley, uVoid: { value: 0 }, uGate: { value: new T.Vector2() }, uTip: { value: new T.Vector2() },
       uBall: { value: new T.Vector3() }, uRush: { value: 0 }, uSpeed: { value: 0 }, uFlow: { value: 0 }, uSkyLook: { value: new T.Vector2() }, uSkyTime: { value: 0 },
-      uReveal: { value: 0 }, uDraw: { value: 0 }, uCast: { value: 0 }, uSpillSeed: { value: 0 },
+      uReveal: { value: 0 }, uDraw: { value: 0 }, uCast: { value: 0 },
       uPulse: { value: 0 }, uLens: { value: 0 }, uHand: { value: 1 },
     },
     vertexShader: FULLSCREEN, fragmentShader: finalShader, depthTest: false, depthWrite: false,
@@ -216,7 +195,8 @@ function resize() {
   const { width, height } = canvas;
   sceneTarget.setSize(width, height);
   handTarget.setSize(width, height);
-  voidTarget.setSize(Math.round(width * .7), Math.round(height * .7));
+  beyond.resize(w, h);
+  valley.dispose(); // its size is fixed on the graphics card
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
   shared.uAspect.value = aspect;
@@ -233,15 +213,9 @@ function setPhase(next) {
     begin.hidden = true;
     if (keyboardEntry) chargeButton.focus({ preventScroll: true });
   }
-  if (state.phase === 'entering') {
-    finalQuad.mesh.material.uniforms.uSpillSeed.value = Math.random() * 83;
-    if (!calm.matches) plumes.cross(clock);
-  }
-  if (state.phase === 'closing') plumes.clear();
   if (state.phase === 'open') status.textContent = 'The seal breaks. You pass through the opening.';
   if (state.phase === 'void') {
-    status.textContent = 'You are through. Everything is white and quiet.';
-    beyond.arrive(clock, camera.aspect, calm.matches);
+    status.textContent = 'You are through. Snow falls on the Kiso valley, and five animals lead to the pages.';
     closeButton.focus({ preventScroll: true });
   }
   if (state.phase === 'closing') status.textContent = 'Back at the start.';
@@ -296,14 +270,8 @@ function frame(now) {
   if (phase === 'entering' || phase === 'void') {
     // Let the far side emerge as the white paint covers the last edges.
     arrived = phase === 'void' ? arrived + dt : Math.max(0, t - (FEEL.enter - .69));
-    const v = beyond.material.uniforms;
-    v.uArrive.value = still ? 9 : arrived;
-    v.uLook.value.set(lookX, lookY);
-    if (phase === 'void') { // nothing else is left to draw
-      if (!still) beyond.update(clock, camera.aspect);
-      renderer.setRenderTarget(null);
-      renderer.render(voidQuad.scene, camera);
-      if (!still) plumes.render(renderer);
+    if (phase === 'void') { // the print covers everything else
+      beyond.draw(still ? 0 : dt, clock, still ? 1 : 1 - Math.exp(-arrived * 1.9), lookX);
       requestAnimationFrame(frame);
       return;
     }
@@ -389,9 +357,9 @@ function frame(now) {
   u.uLens.value = Math.max(0,age) * 4.6;
   u.uRush.value = T.MathUtils.smoothstep(k, 0, .032) * (1 - T.MathUtils.smoothstep(k, .66, .89));
   u.uVoid.value = phase === 'closing' ? (1 - t / FEEL.close) ** 2 : Math.max(0, cross - .49) / .51;
-  if (u.uVoid.value > 0) {
-    renderer.setRenderTarget(voidTarget);
-    renderer.render(voidQuad.scene, camera);
+  if (u.uVoid.value > 0 || shared.uRift.value > 0) {
+    beyond.draw(dt, clock, phase === 'closing' ? 1 : 1 - Math.exp(-arrived * 1.9), lookX);
+    valley.needsUpdate = true;
   }
   u.uHand.value = held ? T.MathUtils.smoothstep(draw,0,.19)*(1 - T.MathUtils.smoothstep(drop,.45,1)) : 0;
   u.uSpeed.value = speed * (phase === 'strike' ? 1 : .34);
@@ -400,7 +368,6 @@ function frame(now) {
   renderer.render(world.scene, camera);
   renderer.setRenderTarget(null);
   renderer.render(finalQuad.scene, camera);
-  if (!still && phase === 'entering') plumes.render(renderer);
   requestAnimationFrame(frame);
 }
 
@@ -409,15 +376,6 @@ function listen() {
   const isControl = (target) => target.closest('nav, #close, #begin');
   stage.addEventListener('pointerdown', (e) => {
     if (e.button || pointer !== null || isControl(e.target)) return;
-    if (state.phase === 'void') { // touch the white and ink falls there
-      if (!calm.matches) {
-        const x = (e.clientX*2-view.w)/view.h, y = 1-e.clientY*2/view.h;
-        const angle = Math.random()*Math.PI*2;
-        beyond.splash(x,y,clock,angle);
-        plumes.splash(x,y,clock,angle);
-      }
-      return;
-    }
     if (state.phase !== 'idle') return;
     pointer = e.pointerId;
     startHold(e.timeStamp);

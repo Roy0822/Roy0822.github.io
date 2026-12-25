@@ -399,8 +399,7 @@ void main(){
   fire.frustumCulled = false;
   group.add(fire);
 
-  // A deep chamber behind the torn surface. Successive strata of cloud
-  // are sampled along the actual viewing ray, with a distant eclipse.
+  // Behind the torn surface lies the snowy valley.
   const chamber = new T.Mesh(new T.PlaneGeometry(100,100), new T.ShaderMaterial({
     uniforms,
     vertexShader: `
@@ -411,7 +410,8 @@ void main() {
 }`,
     fragmentShader: `
 varying vec3 vP;
-uniform float uTime, uNear;
+uniform sampler2D uValley;
+uniform float uTime, uNear, uPixels, uAspect;
 ${NOISE}
 void main() {
   vec3 ray = normalize(vP-cameraPosition);
@@ -419,25 +419,10 @@ void main() {
   vec2 meet = origin.xy + ray.xy*origin.z/max(.001,-ray.z);
   // Only show the chamber through the frame, never outside the building.
   if (abs(meet.x)>2.11 || abs(meet.y)>2.04) discard;
-  vec2 slope = ray.xy/max(.01,-ray.z);
-  vec2 sun = (meet + slope*14.)/6.8;
-  float r = length(sun);
-  vec3 c = mix(vec3(.33,.49,.75),vec3(.079,.08,.22),smoothstep(0.,1.2,r));
-  float corona = exp(-abs(r-.137)*21.);
-  c += vec3(.63,.78,1.)*corona;
-  c *= smoothstep(.126,.14,r)*.97+.03;
-  for (int i=4; i>=0; --i) {
-    float layer = float(i);
-    vec2 p = (meet + slope*(.55+layer*1.8))/(1.55+layer*.22);
-    float depth = length(p);
-    float spin = depth*1.7 + uTime*(.075+.02*layer) + 1.37*layer;
-    vec2 st = mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*p;
-    float air = fbm(st*2.2 + layer*7. + fbm(st*3.5+uTime*.07));
-    float dust = noise(st*90.+layer);
-    float body = smoothstep(.29,.77,air+.27*depth)*smoothstep(.08,.6,depth);
-    vec3 dye = mix(vec3(.037,.026,.12),vec3(.48,.53,.77),smoothstep(.32,.7,air));
-    c = mix(c,dye,body*.59) + (.024+.28*pow(dust,24.))*body;
-  }
+  // The same picture that fills the window once you are through, so the passage has no seam.
+  vec3 c = texture2D(uValley, gl_FragCoord.xy/(uPixels*vec2(uAspect,1.))).rgb;
+  float mist = fbm(meet*1.3+vec2(uTime*.12,0.))*smoothstep(.5,2.,length(meet));
+  c = mix(c,vec3(.93,.9,.83),mist*.7*(1.-uNear))*.46; // dim: the bloom of the dark side doubles it
   gl_FragColor = vec4(c,1.);
 }`,
   }));
