@@ -155,7 +155,7 @@ nav a:hover { color: var(--curse); }
 .woodcut { width:100%; height:100%; display:grid; grid-template-rows:minmax(0,1fr) 3.2rem; }
 #landscape {
   display:block; width:100%; height:100%;
-  background:#e7d9c5 url("assets/domain/kiso-1930-180.jpg") right center / cover;
+  background:#e7d9c5 url("assets/domain/kiso-restored.jpg") right center / cover;
   box-shadow: 0 1px 3px #49372426, 0 6px 24px #71563112;
 }
 .woodcut figcaption { display:flex; align-items:center; gap:1.25rem; color:#4c453b; }

@@ -1,7 +1,8 @@
 // Beyond the gate: Hiroshige's Kiso valley under falling snow. Five animals
 // live in it, and each of the page links rides on one of them.
-import { W, H, weather } from './domain-landscape.js?v=16';
-import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=16';
+import { weather } from './domain-landscape.js?v=20';
+import { livingPrint } from './domain-breeze.js?v=20';
+import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=20';
 
 const EDGE = { left: 12, right: 1470, top: 12, bottom: 732 }; // inside the paper margin of the print
 // From phones to nearly square windows: how much of the print is in view, and the middle of the herd there.
@@ -9,9 +10,7 @@ const SHAPES = [['tall', 590, 1158], ['square', 800, 996], ['broad', 943, 927]];
 
 export async function createVoid(stage) {
   const canvas = stage.querySelector('#valley'), ctx = canvas.getContext('2d', { alpha: false });
-  const print = new Image();
-  print.src = 'assets/domain/kiso-1930-180.jpg';
-  await print.decode();
+  const print = await livingPrint();
   const snow = weather(ctx, () => paintHerd(ctx));
   const links = HERD.map(({ page }) => stage.querySelector(`nav a[href="#${page}"]`));
   let ratio = 1, chosen = null;
@@ -36,7 +35,7 @@ export async function createVoid(stage) {
       const left = Math.min(far, Math.max(EDGE.left, want)), top = (EDGE.top + EDGE.bottom - h) / 2;
       moveHerd(dt, time, shape, stage.dataset.phase === 'void' ? chosen : null);
       ctx.setTransform(zoom, 0, 0, zoom, -left * zoom, -top * zoom);
-      ctx.drawImage(print, 0, 0, W, H);
+      print(ctx, time);
       ctx.save();
       snow(time, left, left + w);
       ctx.restore();

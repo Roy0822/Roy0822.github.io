@@ -2,6 +2,8 @@
 // Cleveland Museum of Art, 1930.180, Open Access.
 // https://www.clevelandart.org/art/1930.180
 // Coordinates below are in the 1500-unit-wide print, before framing.
+import { livingPrint } from './domain-breeze.js?v=20';
+
 export const W = 1500, H = W * 1698/3400;
 const TAU = Math.PI*2;
 const part = x => x-Math.floor(x);
@@ -34,8 +36,8 @@ export function weather(ctx, between) {
     const length = Math.hypot(x2-x,y2-y);
     return Array.from({length:Math.ceil(length/10)},()=>({
       x,y,angle:Math.atan2(y2-y,x2-x),length,
-      start:random(),lane:(random()*2-1)*width,speed:speed*(.7+.65*random()),
-      span:Math.min(length*.14,5+random()*15),phase:random()*TAU
+      start:random(),lane:(random()*2-1)*width,speed:speed*1.6*(.7+.65*random()),
+      span:Math.min(length*.2,9+random()*22),phase:random()*TAU
     }));
   });
   const cascade = Array.from({length:46},()=>({
@@ -74,13 +76,13 @@ export function weather(ctx, between) {
       ctx.save();
       ctx.translate(s.x,s.y);
       ctx.rotate(s.angle);
-      ctx.translate(t*s.length,s.lane+wave*1.1);
-      ctx.globalAlpha=(.19+.1*wave)*Math.sin(Math.PI*t);
+      ctx.translate(t*s.length,s.lane+wave*3.2);
+      ctx.globalAlpha=(.27+.13*wave)*Math.sin(Math.PI*t);
       ctx.lineWidth=.65+s.phase*.12;
       ctx.beginPath();
       ctx.moveTo(-span,0);
-      ctx.quadraticCurveTo(-span*.34,2.1,0,0);
-      ctx.quadraticCurveTo(span*.22,-1.1,span*.63,0);
+      ctx.quadraticCurveTo(-span*.34,2.1+wave*2,0,0);
+      ctx.quadraticCurveTo(span*.22,-1.1-wave*2,span*.63,0);
       ctx.stroke();
       ctx.restore();
     }
@@ -159,9 +161,9 @@ export function winterPrint(reader) {
   const dialog=reader.querySelector('dialog');
   const ctx=canvas.getContext('2d',{alpha:false});
   const paint=weather(ctx);
-  const image=new Image();
+  let print=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let running=!reduced.matches, ready=false, visible=true, chapter=-1;
+  let running=!reduced.matches, ready=false, asked=false, visible=true, chapter=-1;
   let time=0, last=0, frame=0, pan=0, from=0, moved=0;
 
   function draw() {
@@ -173,7 +175,7 @@ export function winterPrint(reader) {
     const left=dialog.open ? 0 : (W-width)*pan;
     const top=(H-height)*.5;
     ctx.setTransform(scale,0,0,scale,-left*scale,-top*scale);
-    ctx.drawImage(image,0,0,W,H);
+    print(ctx,time);
     ctx.save();
     ctx.beginPath();
     ctx.rect(12,11,W-25,H-26);
@@ -236,15 +238,18 @@ export function winterPrint(reader) {
   document.addEventListener('visibilitychange',sync);
   new ResizeObserver(size).observe(canvas);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(canvas);
-  image.onload=()=>{
-    ready=true;
-    motion.hidden=enlarge.hidden=false;
-    size();
-  };
   play(running);
   return {
     show(index) {
-      if(!image.src) image.src='assets/domain/kiso-1930-180.jpg';
+      if(!asked) {
+        asked=true;
+        livingPrint().then(found=>{
+          print=found;
+          ready=true;
+          motion.hidden=enlarge.hidden=false;
+          size();
+        },()=>{}); // without it the still print in domain.css remains
+      }
       from=chapter<0 ? focus[index] : pan;
       chapter=index;
       moved=time;
