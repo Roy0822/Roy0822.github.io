@@ -1,5 +1,5 @@
 // The home page: the print is printed in front of the visitor, block by block, and then comes to life.
-import { createVoid } from './domain-void.js?v=23';
+import { createVoid } from './domain-void.js?v=24';
 
 const PRINTING = 4.6, WAKING = 1.1; // seconds
 const stage = document.querySelector('#stage'), calm = matchMedia('(prefers-reduced-motion: reduce)');

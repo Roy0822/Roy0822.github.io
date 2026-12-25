@@ -1,12 +1,12 @@
-import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step, timing } from './domain-state.js?v=23';
-import { showIntro, skyShader } from './domain-intro.js?v=23';
-import { waveShader, createSparks } from './domain-wave.js?v=23';
-import { createHand } from './domain-hand.js?v=23';
-import { createVoid } from './domain-void.js?v=23';
-import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=23';
+import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, crossing, flight, flightRadius, initial, journey, press, release, step, timing, waveAt } from './domain-state.js?v=24';
+import { showIntro, skyShader } from './domain-intro.js?v=24';
+import { waveShader, createSparks } from './domain-wave.js?v=24';
+import { createHand } from './domain-hand.js?v=24';
+import { createVoid } from './domain-void.js?v=24';
+import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=24';
 
 const T = THREE, $ = (id) => document.getElementById(id);
-const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), closeButton = $('close'), status = $('status'), score = $('score');
+const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), status = $('status'), score = $('score');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const spot = new T.Vector3();
 const HORIZON = -.38; // where the gate sits in the plate, in half-heights from the centre
@@ -128,6 +128,7 @@ void main(){
   }
   c = wave(c,p);
   c = trace(c,p);
+  c = smallWaves(c,p);
   if (burst) c = detonation(c,away/extent,front,uBurstAge);
   else c = pressure(c,p);
   vec4 hand = texture2D(tHand, vUv)*uHand;
@@ -150,7 +151,10 @@ void main(){
 }`;
 
 let state = initial(), clock = 0, last = 0, flow = 0, slow = 0, quality = 1, skyStart = 0, keyboardEntry = false, view = { w: 1, h: 1, end: 9.6 };
-let aim = [0, 0], look = [0, 0], cameraZ = START, speed = 0, arrived = 0;
+let aim = [0, 0], look = [0, 0], cameraZ = START, speed = 0, arrived = 0, leaving = false;
+// The small waves in the air, the hand that sends the next one, and how far each hand is pushed out.
+const WAVES = 6, waves = [], thrust = [0, 0];
+let turn = 1;
 let renderer, world, hand, sparks, beyond, valley, camera, sceneTarget, handTarget, finalQuad, shared;
 
 async function build(fontReady) {
@@ -182,6 +186,7 @@ async function build(fontReady) {
       ...shared, tScene: { value: sceneTarget.texture }, tHand: { value: handTarget.texture }, tVoid: shared.uValley, uVoid: { value: 0 }, uGate: { value: new T.Vector2() }, uTip: { value: new T.Vector2() },
       uBall: { value: new T.Vector3() }, uRush: { value: 0 }, uSpeed: { value: 0 }, uFlow: { value: 0 }, uSkyLook: { value: new T.Vector2() }, uSkyTime: { value: 0 },
       uReveal: { value: 0 }, uDraw: { value: 0 }, uCast: { value: 0 },
+      uWaves: { value: Array.from({ length: WAVES }, () => new T.Vector4()) }, uWaveHue: { value: new Array(WAVES).fill(0) },
       uPulse: { value: 0 }, uLens: { value: 0 }, uHand: { value: 1 },
     },
     vertexShader: FULLSCREEN, fragmentShader: finalShader, depthTest: false, depthWrite: false,
@@ -214,12 +219,7 @@ function setPhase(next) {
     if (keyboardEntry) chargeButton.focus({ preventScroll: true });
   }
   if (state.phase === 'open') status.textContent = 'The seal breaks. You pass through the opening.';
-  if (state.phase === 'void') {
-    status.textContent = `You are through. ${score.textContent}. Snow falls on the Kiso valley, and five animals lead to the pages.`;
-    closeButton.focus({ preventScroll: true });
-  }
-  if (state.phase === 'closing') status.textContent = 'Back at the start.';
-  if (state.phase === 'idle' && was === 'closing') chargeButton.focus({ preventScroll: true });
+  if (state.phase === 'void') status.textContent = `You are through. ${score.textContent}. Back to the home page.`;
 }
 
 // The frame delta is capped for animation, but must not shorten a hold
@@ -235,11 +235,35 @@ function finishHold(at) {
   const seconds = (at - pressStart) / 1000;
   setPhase(release(chargedAt(seconds)));
   if (state.phase === 'strike') {
+    waves.length = 0;
     const now = timing(seconds), best = Math.max(now, +localStorage.getItem('best-timing') || 0);
     localStorage.setItem('best-timing', best);
     score.textContent = `Timing ${now}, best ${best}`;
-  }
+  } else sendWave(state.charge);
   pressStart = null;
+}
+
+// A tap is pushed out by one hand, then the other; a longer hold by both together.
+function sendWave(charge) {
+  const side = charge > .3 ? 0 : turn = -turn;
+  waves.unshift({ side, charge, age: 0 });
+  waves.length = Math.min(waves.length, WAVES);
+}
+function moveWaves(dt, u, still) {
+  const ring = u.uTip.value.set(0, .04), narrow = Math.min(1, camera.aspect / 1.06);
+  for (let i = 0; i < WAVES; i++) {
+    const wave = waves[i], to = u.uWaves.value[i];
+    if (!wave) { to.z = 0; continue; }
+    if (still) wave.age = Math.max(wave.age, FEEL.wave); // reduced motion: no flight, only the ripple
+    const { near, at } = waveAt(wave.age), x = wave.side * .4 * narrow, y = -.04;
+    to.set(ring.x + (x - ring.x) * near, ring.y + (y - ring.y) * near, at < 1 ? (.15 + .2 * wave.charge) * narrow * near : at < 2 ? .13 * narrow : 0, at);
+    u.uWaveHue.value[i] = (wave.side + 1) / 2;
+    wave.age += dt;
+  }
+  [-1, 1].forEach((side, i) => {
+    const out = !still && waves.some((w) => w.side !== -side && w.age < .16);
+    thrust[i] += (out - thrust[i]) * (1 - Math.exp(-dt * (out ? 34 : 10)));
+  });
 }
 
 function frame(now) {
@@ -250,7 +274,7 @@ function frame(now) {
   setPhase(pressStart === null ? step(state, elapsed) : chargedAt((now - pressStart) / 1000));
   const still = calm.matches;
   // Reduced motion: same gesture, but the two places simply swap. No flight, shake, flash or drifting.
-  if (still && ['awakening', 'strike', 'open', 'entering', 'closing'].includes(state.phase)) setPhase(step(state, 99));
+  if (still && ['awakening', 'strike', 'open', 'entering'].includes(state.phase)) setPhase(step(state, 99));
   const { phase, charge, t } = state;
   if (!still) clock += dt;
 
@@ -259,9 +283,9 @@ function frame(now) {
   if (clock > .65 && raw < .35) slow = raw > .04 ? slow + 1 : Math.max(0, slow - 1);
   if (slow > 24 && quality > .6) { quality *= .75; slow = 0; resize(); }
 
-  const ready = phase === 'charging' && charge >= FEEL.threshold;
+  const ready = phase === 'charging' && charge >= 1;
   stage.toggleAttribute('data-ready', ready);
-  const label = ready ? 'Release' : 'Hold';
+  const label = ready ? 'Release' : 'Push';
   if (chargeButton.textContent !== label) chargeButton.textContent = label;
 
   look = look.map((v, i) => v + (aim[i] - v) * Math.min(1, dt * 4));
@@ -271,7 +295,13 @@ function frame(now) {
     // Let the far side emerge as the white paint covers the last edges.
     arrived = phase === 'void' ? arrived + dt : Math.max(0, t - (FEEL.enter - .69));
     if (phase === 'void') { // the print covers everything else
-      beyond.draw(still ? 0 : dt, clock, still ? 1 : 1 - Math.exp(-arrived * 1.9), lookX);
+      beyond.draw(still ? 0 : dt, clock, still ? 1 : 1 - Math.exp(-arrived * 1.9), lookX * Math.exp(-arrived * 1.9), 1, 0);
+      // The home page shows this same print: go there once the view has settled. Not a step in the history, so Back never lands here.
+      if (arrived > 2.4 && !leaving) {
+        leaving = true;
+        try { sessionStorage.arrival = beyond.canvas.toDataURL('image/jpeg', .85); } catch { /* storage is full or off: the home page starts on plain paper */ }
+        location.replace('./');
+      }
       requestAnimationFrame(frame);
       return;
     }
@@ -327,14 +357,15 @@ function frame(now) {
   u.uDraw.value = draw;
   u.uSkyTime.value = skyStart + clock;
   const size = orbRadius(charge);
+  const gate = spot.set(0, 2.06, -.14).project(camera);
+  u.uGate.value.set(gate.x * camera.aspect, gate.y);
+  moveWaves(dt, u, still);
   if (held) {
-    hand.update({ charge, radius: size, since, drop, time: clock, aspect: camera.aspect, still, draw });
+    hand.update({ charge, thrust, radius: size, since, drop, time: clock, aspect: camera.aspect, still, draw });
     renderer.setRenderTarget(handTarget);
     renderer.render(hand.scene, hand.camera);
   }
 
-  const gate = spot.set(0, 2.06, -.14).project(camera);
-  u.uGate.value.set(gate.x * camera.aspect, gate.y);
   u.uTip.value.set(0,.04);
   if (hit) u.uTip.value.copy(u.uGate.value);
 
@@ -356,9 +387,9 @@ function frame(now) {
   u.uPulse.value = still || hit || age < 0 ? 0 : Math.exp(-age*7.4);
   u.uLens.value = Math.max(0,age) * 4.6;
   u.uRush.value = T.MathUtils.smoothstep(k, 0, .032) * (1 - T.MathUtils.smoothstep(k, .66, .89));
-  u.uVoid.value = phase === 'closing' ? (1 - t / FEEL.close) ** 2 : Math.max(0, cross - .49) / .51;
+  u.uVoid.value = Math.max(0, cross - .49) / .51;
   if (u.uVoid.value > 0 || shared.uRift.value > 0) {
-    beyond.draw(dt, clock, phase === 'closing' ? 1 : 1 - Math.exp(-arrived * 1.9), lookX);
+    beyond.draw(dt, clock, 1 - Math.exp(-arrived * 1.9), lookX, 1, 0); // the animals wake on the home page
     valley.needsUpdate = true;
   }
   u.uHand.value = held ? T.MathUtils.smoothstep(draw,0,.19)*(1 - T.MathUtils.smoothstep(drop,.45,1)) : 0;
@@ -373,7 +404,7 @@ function frame(now) {
 
 function listen() {
   let pointer = null, keyDown = false, timer;
-  const isControl = (target) => target.closest('nav, #close, #begin');
+  const isControl = (target) => target.closest('.mast a, #begin');
   stage.addEventListener('pointerdown', (e) => {
     if (e.button || pointer !== null || isControl(e.target)) return;
     if (state.phase !== 'idle') return;
@@ -408,10 +439,8 @@ function listen() {
   chargeButton.addEventListener('click', (e) => {
     if (e.detail || state.phase !== 'idle') return;
     startHold(e.timeStamp);
-    timer = setTimeout(() => finishHold(performance.now()), FEEL.chargeTime * 1000);
+    timer = setTimeout(() => finishHold(performance.now()), FEEL.chargeTime * 1000 + 50);
   });
-  closeButton.addEventListener('click', () => setPhase(close(state)));
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') setPhase(close(state)); });
   addEventListener('resize', resize);
 }
 
@@ -442,7 +471,7 @@ try {
   skyStart = sky.time;
   finalQuad.mesh.material.uniforms.uSkyLook.value.copy(sky.look);
   setPhase(awaken());
-  chargeButton.hidden = closeButton.hidden = false;
+  chargeButton.hidden = false;
   listen();
   requestAnimationFrame(now => {
     resize();

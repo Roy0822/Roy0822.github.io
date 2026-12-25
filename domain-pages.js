@@ -1,4 +1,4 @@
-import { printRoom } from './domain-room.js?v=23';
+import { printRoom } from './domain-room.js?v=24';
 
 (() => {
   const reader = document.querySelector('#reader');

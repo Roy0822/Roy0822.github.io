@@ -95,10 +95,12 @@ function rig(source, side, scene) {
     b.rotateZ(spread * rad);
   }
 
-  return ({ charge, radius, since, drop, time, aspect, still, draw }) => {
+  return ({ charge, thrust, radius, since, drop, time, aspect, still, draw }) => {
     const narrow = Math.min(1, aspect / 1.06);
     const scale = .041 * narrow;
     const pushed = since < 0 ? 0 : ease(since, 0, .18);
+    const push = thrust[(side+1)/2]; // a small wave: this palm goes out and comes back
+    const flat = Math.max(pushed, push);
     const breath = still ? 0 : Math.sin(time * 1.34 + side * .8);
     const sweep = ease(draw, side < 0 ? .02 : 0, .75);
     const restPose = ease(draw, .68, 1);
@@ -109,7 +111,7 @@ function rig(source, side, scene) {
     // Supinate into the light as the index fingers finish tracing.
     // The palm stays open. A smaller sphere needs more finger curvature.
     const hold = ease(charge, 0, .32);
-    const cup = hold * (1 - pushed);
+    const cup = hold * (1 - flat);
     const phone = 1 - narrow;
     // On narrow screens follow the lower arc as the sphere fills the width.
     const lower = phone * ease(charge, .5, 1);
@@ -125,19 +127,19 @@ function rig(source, side, scene) {
     const flex = effort * drift((t-.025)*11 + 5.1);
     const twist = 2.1*breath + side*2.2;
     const cupRoll = 18 + (23 + 10*(1-charge))*phone - 6*lower;
-    const roll = mix(34, mix(15 + 17*phone, cupRoll, cup), restPose) + twist + .65*wrist + 10*pushed;
-    const yaw = 201 + 48*restPose - (3 - 13*lower)*cup - 42*pushed + .85*rock;
-    const pitch = -15 - restPose*12 - (12 - 26*phone)*cup - 7*pushed + 2*breath + .9*pressure;
+    const roll = mix(34, mix(15 + 17*phone, cupRoll, cup), restPose) + twist + .65*wrist + 10*flat;
+    const yaw = 201 + 48*restPose - (3 - 13*lower)*cup - 42*flat + .85*rock;
+    const pitch = -15 - restPose*12 - (12 - 26*phone)*cup - 7*flat + 2*breath + .9*pressure;
     root.rotation.set(pitch*rad, yaw*rad, roll*rad, 'ZXY');
-    root.scale.setScalar(scale * (1 - .13*pushed));
+    root.scale.setScalar(scale * (1 - .13*pushed - .36*push));
 
-    const cradle = restPose * (1 - pushed);
-    pose('palm', -4 - (24 + 12*phone)*cradle - (8 + 8*phone)*cup - pushed*9, 0, 3*breath + restPose*10 + .75*wrist);
+    const cradle = restPose * (1 - flat);
+    pose('palm', -4 - (24 + 12*phone)*cradle - (8 + 8*phone)*cup - flat*9, 0, 3*breath + restPose*10 + .75*wrist);
     const bend = cup * (wrap - .44*phone*(1-charge)) + (cradle-cup)*.72;
     fingers.forEach((name, i) => {
       const splay = [-13,-3,5,15][i] * (1 + cradle*.35);
       const f = still ? 0 : 1.4*Math.sin(time*1.9 + side + i*.64);
-      pose(name+'1', -4+i*2 + bend*(28-i*7.3) + f + 1.3*pressure + .85*flex - pushed*8, splay);
+      pose(name+'1', -4+i*2 + bend*(28-i*7.3) + f + 1.3*pressure + .85*flex - flat*8, splay);
       const mid = 5 + i*1.3 + bend*(15-i*2.7) + f;
       pose(name+'2', mid);
       pose(name+'k', mid*.5);
@@ -173,8 +175,8 @@ function rig(source, side, scene) {
     }
     const x = mix(dx-side*tip.x/narrow, mix(.68,graspX,hold), restPose);
     const y = mix(dy-tip.y/narrow, mix(-.44,graspY,hold), restPose);
-    root.position.set(narrow*(x+.013*pressure+.005*wrist+.16*pushed+.34*drop),
-      .04 + narrow*(y+.012*breath+.005*rock+.11*pushed)-drop*.97, narrow*(.11 + .37*radius)*cradle);
+    root.position.set(narrow*(x+.013*pressure+.005*wrist+.16*pushed+.34*drop-.3*push),
+      .04 + narrow*(y+.012*breath+.005*rock+.11*pushed+.3*push)-drop*.97, narrow*(.11 + .37*radius)*cradle);
   };
 }
 

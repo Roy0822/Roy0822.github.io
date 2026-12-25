@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { FEEL, orbRadius, chargedAt, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step, timing } from './domain-state.js';
+import { FEEL, orbRadius, chargedAt, awaken, reveal, cancel, crossing, flight, flightRadius, initial, journey, press, release, step, timing, waveAt } from './domain-state.js';
 
 const run = (s, seconds) => {
   for (let i = 0; i < Math.round(seconds * 120); i++) s = step(s, 1 / 120);
@@ -15,13 +15,16 @@ assert.equal(release(halfway).phase, 'awakening');
 assert.equal(run(start, FEEL.awaken + .1).phase, 'idle');
 assert.equal(reveal(initial()), 1);
 
-const early = release(run(press(initial()), FEEL.chargeTime * FEEL.threshold * 0.8));
+const early = release(run(press(initial()), FEEL.chargeTime * 0.8));
 assert.equal(early.phase, 'idle', 'let go too early: no domain');
 assert.equal(run(early, 1).charge, 0, 'and the charge drains');
 
-assert.equal(release(chargedAt(1.499)).phase, 'idle');
-assert.equal(release(chargedAt(1.5)).phase, 'strike');
-assert.equal(release(run(press(initial()), 1.5)).phase, 'strike');
+assert.equal(release(chargedAt(2.499)).phase, 'idle', 'only the full light opens the gate');
+assert.equal(release(chargedAt(2.5)).phase, 'strike');
+assert.deepEqual(waveAt(0), { near: 1, at: 0 });
+assert.equal(waveAt(FEEL.wave).at, 1);
+assert.equal(waveAt(9).at, 2, 'a small wave ends');
+assert.ok(waveAt(.3).near < waveAt(.1).near);
 assert.equal(press(early).charge, 0, 'no carried charge on a second press');
 assert.equal(release(step(press(early), 1.4)).phase, 'idle');
 assert.equal(chargedAt(2).charge, .8);
@@ -30,7 +33,7 @@ assert.ok(orbRadius(1) >= 3*.2 && orbRadius(1) <= 4*.2);
 assert.equal(orbRadius(0), .164);
 for (let i=1; i<=500; i++) assert.ok(orbRadius(i/500)>orbRadius((i-1)/500));
 
-assert.deepEqual([1.5, 2, 2.5, 2.75, 9].map(timing), [0, 50, 100, 75, 0]);
+assert.deepEqual([2.5, 2.75, 9].map(timing), [100, 75, 0]);
 
 const full = run(press(initial()), 2.5);
 assert.equal(full.charge, 1, 'charge is capped');
@@ -39,7 +42,7 @@ assert.equal(cancel(full).phase, 'idle', 'a cancelled press never opens');
 let s = release(full);
 assert.equal(s.phase, 'strike');
 assert.equal(journey(s), 0);
-for (const amount of [.6,.8,1]) {
+for (const amount of [1]) {
   const start = release(chargedAt(FEEL.chargeTime*amount));
   const firstFrame = step(start, 1/60);
   assert.ok(flight(firstFrame) > 0 && journey(firstFrame) > 0);
@@ -58,15 +61,12 @@ assert.equal(step(s, .499).phase, 'open');
 let w = step(s, .5);
 assert.equal(w.phase, 'entering');
 assert.equal(crossing(w), 0);
-assert.equal(close(w), w);
 assert.ok(Math.abs(step(s, .55).t - .05) < 1e-8, 'carry time across frames');
 assert.equal(step(release(full), 99).phase, 'void', 'reduced motion skips to the valley');
 assert.equal(run(release(full), FEEL.travel + .5 + FEEL.enter + .1).phase, 'void');
 w = run(w, FEEL.enter + .1);
 assert.equal(w.phase, 'void');
 assert.equal(crossing(w), 1);
-assert.equal(journey(close(w)), 0, 'leaving the white goes straight home, not back past the gate');
-assert.deepEqual(run(close(w), FEEL.close + .1).phase, 'idle');
 
 let last = 0;
 for (let f = release(full), i = 0; i < 2000; i++) {

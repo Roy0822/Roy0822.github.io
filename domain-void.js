@@ -1,17 +1,17 @@
 // The home page, and what lies beyond the gate of the game: Hiroshige's Kiso valley under
 // falling snow. Each page link rides on an animal; a small torii leads to the game.
-import { weather } from './domain-landscape.js?v=23';
-import { livingPrint } from './domain-breeze.js?v=23';
-import { KISO } from './domain-prints.js?v=23';
-import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=23';
+import { weather } from './domain-landscape.js?v=24';
+import { livingPrint } from './domain-breeze.js?v=24';
+import { KISO } from './domain-prints.js?v=24';
+import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=24';
 
 const EDGE = { left: 12, right: 1470, top: 12, bottom: 732 }; // inside the paper margin of the print
 // From phones to nearly square windows: how much of the print is in view, and the middle of the herd there.
 const SHAPES = [['tall', 590, 1158], ['square', 800, 996], ['broad', 943, 927]];
 
 export async function createVoid(stage) {
-  const canvas = stage.querySelector('#valley'), ctx = canvas.getContext('2d', { alpha: false });
-  const print = await livingPrint(KISO);
+  const canvas = stage.querySelector('#valley'), print = await livingPrint(KISO);
+  const ctx = canvas.getContext('2d', { alpha: false }); // black from here until the first frame, so not before the print is ready
   const linkTo = ({ page }) => stage.querySelector(`nav a[href$="#${page}"], nav a[href="${page}.html"]`);
   const herd = HERD.filter(linkTo), links = herd.map(linkTo);
   const snow = weather(ctx, () => paintHerd(herd, ctx));

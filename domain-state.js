@@ -3,11 +3,11 @@ export const FEEL = {
   awaken: 3.3, // eclipse to open hands
   chargeTime: 2.5, // seconds from empty to full
   drainTime: 0.45, // seconds from full to empty when let go too early
-  threshold: 3 / 5, // release after at least a second and a half
+  wave: .6, // a small wave from the palm to the ring of light
+  splash: .45, // and the ripple it leaves there
   travel: 2.6, // follow the sphere to the gate
   sealPause: 0.5, // let the tear in the seal settle before crossing
   enter: 2.05, // through the gate and into the white
-  close: 1.6,
 };
 
 export const initial = () => ({ phase: 'idle', charge: 0, t: 0 });
@@ -23,19 +23,24 @@ export function chargedAt(seconds) {
   return { phase: 'charging', charge: Math.min(1, Math.round(t * 1e9) / (1e9 * FEEL.chargeTime)), t };
 }
 
-// The game: let go at the very moment the light is full. 100 at that moment, 0 a second away from it.
+// The game: let go at the very moment the light is full. 100 at that moment, 0 a second later.
 export const timing = (seconds) => Math.round(100 * Math.max(0, 1 - Math.abs(seconds - FEEL.chargeTime)));
 
 // Same radius for the light and both hands, in half-screen heights.
 export const orbRadius = charge => .164 + (.66 - .164) * charge;
 
+// Only the full light breaks the gate. Anything less leaves the hands as a small wave.
 export const release = (s) =>
-  s.phase !== 'charging' ? s : { ...s, phase: s.charge >= FEEL.threshold ? 'strike' : 'idle', t: 0 };
+  s.phase !== 'charging' ? s : { ...s, phase: s.charge >= 1 ? 'strike' : 'idle', t: 0 };
+
+// near: 1 at the palm, shrinking with distance as it flies; at: 0..1 on the way, 1..2 while it breaks on the ring.
+export function waveAt(age) {
+  const k = part(age / FEEL.wave);
+  return { near: 1 / (1 + 11 * k ** 1.8), at: k + part((age - FEEL.wave) / FEEL.splash) };
+}
 
 // The browser took the press away (blur, scroll, call): never opens.
 export const cancel = (s) => (s.phase === 'charging' ? { ...s, phase: 'idle', t: 0 } : s);
-
-export const close = s => s.phase === 'void' ? { phase: 'closing', charge: 0, t: 0 } : s;
 
 // Carry unused frame time across the automatic transitions. Reduced
 // motion can advance the whole sequence in one step.
@@ -58,8 +63,6 @@ export function step(s, dt) {
       return t >= FEEL.sealPause ? advance(t, FEEL.sealPause, 'entering') : { ...s, t };
     case 'entering':
       return t >= FEEL.enter ? { phase: 'void', charge: 0, t: t - FEEL.enter } : { ...s, t };
-    case 'closing':
-      return t >= FEEL.close ? initial() : { ...s, t };
     default:
       return { ...s, t };
   }

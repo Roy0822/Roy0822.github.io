@@ -33,6 +33,38 @@ vec3 wave(vec3 scene, vec2 p) {
   return mix(scene,orb,smoothstep(.03,.57,uReveal));
 }
 
+// Small waves pushed out by the palms: x, y, radius, and how far (0..1 flying, 1..2 breaking on the ring).
+uniform vec4 uWaves[6];
+uniform float uWaveHue[6]; // 0 the red hand, 1 the violet one
+vec3 smallWaves(vec3 c, vec2 p) {
+  for (int i = 0; i < 6; i++) {
+    vec4 s = uWaves[i];
+    if (s.z <= 0.) continue;
+    vec2 q = (p - s.xy) / s.z;
+    float r = length(q);
+    if (r > 8.) continue;
+    vec3 tint = mix(vec3(1.,.09,.07), vec3(.5,.13,1.), uWaveHue[i]), white = vec3(1.,.86,.97);
+    float n = fbm(q*1.7 + vec2(uTime*3., -uTime*5.) + float(i)*7.);
+    if (s.w < 1.) {
+      // a ball of light behind a bowed front, with threads streaming back to the palm
+      vec2 back = normalize(s.xy - uTip + vec2(0.,1e-4));
+      float along = dot(q,back), across = dot(q,vec2(-back.y,back.x));
+      float d = r - 1. + (n-.5)*.5;
+      vec3 light = tint*exp(-max(0.,d)*1.9)*1.1 + white*(1.-smoothstep(-.75,.1,d))*1.25;
+      float bow = exp(-pow((r-1.75-(n-.5)*.3)/.13,2.))*smoothstep(.45,-.7,along/max(r,.001));
+      light += (tint+white*.6)*bow*1.7;
+      float tail = smoothstep(0.,.6,along)*exp(-along*.42)*exp(-pow(across/(.8+.12*along),2.)*2.);
+      light += tint*tail*(.3+1.7*smoothstep(.42,.75,fbm(vec2(across*3.,along*.6-uTime*9.))));
+      c = mix(c, tint*.2, .5*(1.-smoothstep(.6,1.5,r))) + light;
+    } else {
+      float t = s.w - 1., ring = .7 + 5.5*(1.-(1.-t)*(1.-t));
+      float fade = (1.-t)*(1.-t);
+      c += fade*((tint+white*.35)*exp(-pow((r-ring+(n-.5)*.7)/(.22+.3*t),2.)) + mix(tint,white,.5)*exp(-r*1.3)*1.4);
+    }
+  }
+  return c;
+}
+
 // Two short halves of an ink circle follow the outstretched fingers.
 // The ends stay bright while the wake frays into fine threads.
 vec3 trace(vec3 c, vec2 p) {

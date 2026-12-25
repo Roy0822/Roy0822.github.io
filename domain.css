@@ -78,7 +78,7 @@ nav a:hover { color: var(--curse); }
 .action:hover { background: var(--curse); color: var(--night); }
 .action:active, [data-ready] #charge { background: var(--pale); color: var(--night); }
 [data-phase] .action { opacity: 0; visibility: hidden; }
-[data-phase="idle"] #charge, [data-phase="charging"] #charge, [data-phase="void"] #close { opacity: 1; visibility: visible; transition: opacity .3s; } /* visible at once, or it cannot take focus */
+[data-phase="idle"] #charge, [data-phase="charging"] #charge { opacity: 1; visibility: visible; transition: opacity .3s; } /* visible at once, or it cannot take focus */
 :focus-visible { outline: 3px solid var(--pale); outline-offset: 3px; }
 [hidden] { display: none; }
 
@@ -112,7 +112,7 @@ nav a:hover { color: var(--curse); }
   border-radius: 50%; box-shadow: inset .18em -.08em currentColor; transform: rotate(-28deg);
 }
 .mast nav a { font-size: .925rem; letter-spacing: .012em; }
-:is([data-phase="strike"],[data-phase="open"],[data-phase="entering"],[data-phase="closing"]) .mast {
+:is([data-phase="strike"],[data-phase="open"],[data-phase="entering"]) .mast {
   opacity: 0; visibility: hidden; pointer-events: none;
 }
 [data-phase="void"] .mast { padding: 0; pointer-events: none; }
@@ -139,9 +139,9 @@ nav a:hover { color: var(--curse); }
 }
 .hint { bottom: calc(var(--edge) + 3.75rem); padding: .3rem .75rem; font-size: .925rem; background: #080509d9; }
 .score { bottom: calc(var(--edge) + 4rem); padding: .5rem .875rem; color: #fff6e6; background: var(--sun); font: 500 1.125rem/1.2 var(--serif); }
-[data-phase="idle"] .hint, [data-phase="void"] .score:not(:empty) { opacity: 1; }
-[data-phase="void"] #close { background: #f8f9fbe6; color: #1b2c49; border-color: #34435b80; }
-[data-phase="void"] #close:hover { background:#1b2c49; color:#fff; }
+.game:is([data-phase="idle"],[data-phase="charging"]) .hint, .game:is([data-phase="strike"],[data-phase="open"],[data-phase="entering"]) .score { opacity: 1; }
+.game[data-phase="void"] nav { visibility: hidden; } /* on its way to the home page, where the animals carry the links */
+@media (max-width: 40rem) { .hint { text-align: center; } .hint span { display: block; } }
 
 /* The reading pages: a living print fills the window and the text lies on it, a sheet with a printed frame. */
 #reader {
