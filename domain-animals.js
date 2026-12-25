@@ -273,25 +273,25 @@ function kite(c, { time, clock, alert }) {
   c.restore();
 }
 
-// wide / tall: where each stands on the print (1500 units across) and its size,
-// for landscape windows and for phones. box: the area that takes the pointer.
+// Where each stands on the print (1500 units across) and its size, by the shape of
+// the window; `wide` where a shape is not named. box: the area that takes the pointer.
 export const HERD = [
-  { page: 'about', draw: stag, box: [-40, -128, 52, 6], sun: [2, -66, 56], wide: [588, 352, 1.12], tall: [1062, 268, .84] },
-  { page: 'research', draw: fox, box: [-46, -46, 46, 8], sun: [2, -24, 40], wide: [815, 470, 1.25], tall: [1178, 372, .82],
+  { page: 'about', draw: stag, box: [-40, -128, 52, 6], sun: [2, -66, 56], wide: [588, 352, 1.12], square: [800, 348, 1], tall: [1040, 270, .84] },
+  { page: 'research', draw: fox, box: [-46, -46, 46, 8], sun: [2, -24, 40], wide: [815, 470, 1.25], broad: [846, 462, 1.2], square: [880, 470, 1], tall: [1178, 372, .82],
     at: ({ clock }) => { const s = foxAt(clock); return [s.x, s.x * .1, s.face]; }, airborne: clock => clock % 19 > 6.4 && clock % 19 < 7.6 },
-  { page: 'photography', draw: kite, box: [-46, -46, 46, 46], sun: [0, 0, 44], wide: [905, 168, 1], tall: [1200, 158, .62],
-    at: ({ clock, narrow }) => { const s = kiteAt(clock), k = narrow ? .72 : 1; return [s.x * k, s.y * k, 1]; }, flies: true },
-  { page: 'notes', draw: horse, box: [-56, -106, 66, 6], sun: [4, -56, 60], wide: [1118, 511, .8], tall: [1150, 512, .62], length: 175,
+  { page: 'photography', draw: kite, box: [-46, -46, 46, 46], sun: [0, 0, 44], wide: [905, 168, 1], square: [1010, 152, .85], tall: [1200, 158, .62],
+    at: ({ clock, shape }) => { const s = kiteAt(clock), k = shape === 'tall' ? .72 : 1; return [s.x * k, s.y * k, 1]; }, flies: true },
+  { page: 'notes', draw: horse, box: [-56, -106, 66, 6], sun: [4, -56, 60], wide: [1118, 511, .8], square: [1118, 511, .66], tall: [1150, 512, .62], length: 175,
     at: a => { const s = horseAt(a.clock, a.length); return [s.x, s.x * .15, s.face]; } },
-  { page: 'articles', draw: crane, box: [-38, -112, 48, 6], sun: [0, -58, 52], wide: [432, 606, 1.06], tall: [1056, 640, .86] },
+  { page: 'articles', draw: crane, box: [-38, -112, 48, 6], sun: [0, -58, 52], wide: [432, 606, 1.06], broad: [738, 624, .96], square: [752, 624, .84], tall: [1030, 605, .84] },
 ].map((animal, i) => ({ length: 0, at: () => [0, 0, 1], ...animal, clock: i * 3.1, alert: 0, x: 0, y: 0, size: 1 }));
 
-export function moveHerd(dt, time, narrow, chosen) {
+export function moveHerd(dt, time, shape, chosen) {
   for (const a of HERD) {
     a.alert = dt ? a.alert + ((a.page === chosen) - a.alert) * min(1, dt * 7) : +(a.page === chosen);
     a.clock += dt * (a.airborne?.(a.clock) ? 1 : 1 - a.alert); // it waits for you, unless it is in the middle of a leap
-    a.narrow = narrow; a.time = time;
-    const [x, y, size] = narrow ? a.tall : a.wide;
+    a.shape = shape; a.time = time;
+    const [x, y, size] = a[shape] ?? a.wide;
     const [mx, my, face] = a.at(a);
     a.size = size; a.face = face;
     a.x = x + mx * size; a.y = y + my * size;

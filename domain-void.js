@@ -1,9 +1,11 @@
 // Beyond the gate: Hiroshige's Kiso valley under falling snow. Five animals
 // live in it, and each of the page links rides on one of them.
-import { W, H, weather } from './domain-landscape.js?v=14';
-import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=14';
+import { W, H, weather } from './domain-landscape.js?v=16';
+import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=16';
 
 const EDGE = { left: 12, right: 1470, top: 12, bottom: 732 }; // inside the paper margin of the print
+// From phones to nearly square windows: how much of the print is in view, and the middle of the herd there.
+const SHAPES = [['tall', 590, 1158], ['square', 800, 996], ['broad', 943, 927]];
 
 export async function createVoid(stage) {
   const canvas = stage.querySelector('#valley'), ctx = canvas.getContext('2d', { alpha: false });
@@ -27,12 +29,12 @@ export async function createVoid(stage) {
     },
     // near: 0 on the far side of the gate, 1 once we have arrived
     draw(dt, time, near, look) {
-      const aspect = canvas.width / canvas.height, narrow = aspect < 1.31;
       const cover = Math.max(canvas.width / (EDGE.right - EDGE.left), canvas.height / (EDGE.bottom - EDGE.top)), zoom = cover * (1.14 - .14 * near);
       const w = canvas.width / zoom, h = canvas.height / zoom;
-      const far = EDGE.right - w, want = narrow ? 1158 - w / 2 : Math.min(far, 376) + look * 6;
+      const [shape, , middle] = SHAPES.find(([, limit]) => canvas.width / cover < limit) ?? ['wide'];
+      const far = EDGE.right - w, want = middle ? middle - w / 2 : Math.min(far, 376) + look * 6;
       const left = Math.min(far, Math.max(EDGE.left, want)), top = (EDGE.top + EDGE.bottom - h) / 2;
-      moveHerd(dt, time, narrow, stage.dataset.phase === 'void' ? chosen : null);
+      moveHerd(dt, time, shape, stage.dataset.phase === 'void' ? chosen : null);
       ctx.setTransform(zoom, 0, 0, zoom, -left * zoom, -top * zoom);
       ctx.drawImage(print, 0, 0, W, H);
       ctx.save();

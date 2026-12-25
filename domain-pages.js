@@ -1,4 +1,4 @@
-import { winterPrint } from './domain-landscape.js?v=14';
+import { winterPrint } from './domain-landscape.js?v=16';
 
 (() => {
   const reader = document.querySelector('#reader');

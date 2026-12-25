@@ -1,9 +1,9 @@
-import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step } from './domain-state.js?v=14';
-import { showIntro, skyShader } from './domain-intro.js?v=14';
-import { waveShader, createSparks } from './domain-wave.js?v=14';
-import { createHand } from './domain-hand.js?v=14';
-import { createVoid } from './domain-void.js?v=14';
-import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=14';
+import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step } from './domain-state.js?v=16';
+import { showIntro, skyShader } from './domain-intro.js?v=16';
+import { waveShader, createSparks } from './domain-wave.js?v=16';
+import { createHand } from './domain-hand.js?v=16';
+import { createVoid } from './domain-void.js?v=16';
+import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=16';
 
 const T = THREE, $ = (id) => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), closeButton = $('close'), status = $('status');
