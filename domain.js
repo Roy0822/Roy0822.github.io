@@ -1,9 +1,9 @@
-import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, crossing, flight, flightRadius, initial, journey, press, release, step, timing, waveAt } from './domain-state.js?v=24';
-import { showIntro, skyShader } from './domain-intro.js?v=24';
-import { waveShader, createSparks } from './domain-wave.js?v=24';
-import { createHand } from './domain-hand.js?v=24';
-import { createVoid } from './domain-void.js?v=24';
-import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=24';
+import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, crossing, flight, flightRadius, initial, journey, press, release, step, timing, waveAt } from './domain-state.js?v=25';
+import { showIntro, skyShader } from './domain-intro.js?v=25';
+import { waveShader, createSparks } from './domain-wave.js?v=25';
+import { createHand } from './domain-hand.js?v=25';
+import { createVoid } from './domain-void.js?v=25';
+import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=25';
 
 const T = THREE, $ = (id) => document.getElementById(id);
 const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), status = $('status'), score = $('score');
@@ -151,7 +151,8 @@ void main(){
 }`;
 
 let state = initial(), clock = 0, last = 0, flow = 0, slow = 0, quality = 1, skyStart = 0, keyboardEntry = false, view = { w: 1, h: 1, end: 9.6 };
-let aim = [0, 0], look = [0, 0], cameraZ = START, speed = 0, arrived = 0, leaving = false;
+let aim = [0, 0], look = [0, 0], cameraZ = START, speed = 0, arrived = 0, leaving = false, gone = false, home;
+const off = new AbortController(), untilHome = { signal: off.signal }; // what the game listens to outside its own elements
 // The small waves in the air, the hand that sends the next one, and how far each hand is pushed out.
 const WAVES = 6, waves = [], thrust = [0, 0];
 let turn = 1;
@@ -236,11 +237,44 @@ function finishHold(at) {
   setPhase(release(chargedAt(seconds)));
   if (state.phase === 'strike') {
     waves.length = 0;
+    home ??= fetchHome();
+    home.catch(() => {}); // arrive() deals with it
     const now = timing(seconds), best = Math.max(now, +localStorage.getItem('best-timing') || 0);
     localStorage.setItem('best-timing', best);
     score.textContent = `Timing ${now}, best ${best}`;
   } else sendWave(state.charge);
   pressStart = null;
+}
+
+// The home page is fetched during the flight and joined on at the end. Loading it anew would freeze the picture.
+async function fetchHome() {
+  const answer = await fetch('./');
+  if (!answer.ok) throw new Error(`Home page: ${answer.status}`);
+  const page = new DOMParser().parseFromString(await answer.text(), 'text/html');
+  const scripts = [...page.querySelectorAll('script[type=module]')].map((s) => new URL(s.getAttribute('src'), location).href);
+  for (const href of scripts) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href }));
+  return { page, scripts };
+}
+async function arrive() {
+  try {
+    const { page, scripts } = await home;
+    // The game keeps drawing on top until the home page has painted the same view beneath it.
+    stage.removeAttribute('id');
+    stage.style.cssText = 'position: fixed; inset: 0; z-index: 1';
+    page.querySelector('#stage').dataset.arrival = JSON.stringify([arrived, clock, look[0]]);
+    document.body.append(...page.querySelectorAll('body > :not(script)'));
+    history.replaceState(null, '', './');
+    await Promise.all(scripts.map((src) => import(src)));
+    document.title = page.title;
+    gone = true;
+    off.abort();
+    stage.remove();
+    renderer.dispose();
+    renderer.forceContextLoss(); // give the graphics memory back
+  } catch (error) {
+    console.error(error);
+    location.replace('./');
+  }
 }
 
 // A tap is pushed out by one hand, then the other; a longer hold by both together.
@@ -267,6 +301,7 @@ function moveWaves(dt, u, still) {
 }
 
 function frame(now) {
+  if (gone) return;
   const raw = (now - last) / 1000, dt = Math.min(Math.max(raw, .001), .1); // never 0: speeds divide by it
   last = now;
   // The stationary half-second follows real time even on slow renderers.
@@ -295,13 +330,8 @@ function frame(now) {
     // Let the far side emerge as the white paint covers the last edges.
     arrived = phase === 'void' ? arrived + dt : Math.max(0, t - (FEEL.enter - .69));
     if (phase === 'void') { // the print covers everything else
-      beyond.draw(still ? 0 : dt, clock, still ? 1 : 1 - Math.exp(-arrived * 1.9), lookX * Math.exp(-arrived * 1.9), 1, 0);
-      // The home page shows this same print: go there once the view has settled. Not a step in the history, so Back never lands here.
-      if (arrived > 2.4 && !leaving) {
-        leaving = true;
-        try { sessionStorage.arrival = beyond.canvas.toDataURL('image/jpeg', .85); } catch { /* storage is full or off: the home page starts on plain paper */ }
-        location.replace('./');
-      }
+      beyond.draw(still ? 0 : dt, clock, still ? 1 : 1 - Math.exp(-arrived * 1.9), lookX, 1, 0);
+      if (!leaving) { leaving = true; arrive(); }
       requestAnimationFrame(frame);
       return;
     }
@@ -415,12 +445,12 @@ function listen() {
     if (e.pointerId !== pointer) return;
     pointer = null;
     finishHold(e.timeStamp);
-  });
+  }, untilHome);
   const drop = () => { pointer = null; keyDown = false; clearTimeout(timer); pressStart = null; setPhase(cancel(state)); };
-  addEventListener('pointercancel', (e) => { if (e.pointerId === pointer) drop(); });
-  addEventListener('blur', drop);
-  document.addEventListener('visibilitychange', () => { last = performance.now(); drop(); });
-  addEventListener('pointermove', (e) => { aim = [e.clientX / view.w * 2 - 1, 1 - e.clientY / view.h * 2]; });
+  addEventListener('pointercancel', (e) => { if (e.pointerId === pointer) drop(); }, untilHome);
+  addEventListener('blur', drop, untilHome);
+  document.addEventListener('visibilitychange', () => { last = performance.now(); drop(); }, untilHome);
+  addEventListener('pointermove', (e) => { aim = [e.clientX / view.w * 2 - 1, 1 - e.clientY / view.h * 2]; }, untilHome);
   stage.addEventListener('contextmenu', (e) => { if (!isControl(e.target)) e.preventDefault(); }); // long press on Android
 
   const isKey = (e) => e.key === ' ' || e.key === 'Enter';
@@ -434,14 +464,14 @@ function listen() {
     e.preventDefault(); // focus may already be on the other button
     keyDown = false;
     finishHold(e.timeStamp);
-  });
+  }, untilHome);
   // A click with no pointer or key behind it comes from assistive tech, which cannot hold: charge for them.
   chargeButton.addEventListener('click', (e) => {
     if (e.detail || state.phase !== 'idle') return;
     startHold(e.timeStamp);
     timer = setTimeout(() => finishHold(performance.now()), FEEL.chargeTime * 1000 + 50);
   });
-  addEventListener('resize', resize);
+  addEventListener('resize', resize, untilHome);
 }
 
 // The first click only lifts the curtain. Load the models while the verse
@@ -459,13 +489,17 @@ try {
   renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL 2 is needed');
   stopIntro = showIntro(renderer, quad, FULLSCREEN, NOISE, stage, calm);
-  canvas.addEventListener('webglcontextlost', () => location.reload());
+  canvas.addEventListener('webglcontextlost', () => location.reload(), untilHome);
   const font = document.fonts.load(SPELL_FONT, SPELL_TEXT).catch(() => {});
   const fontReady = Promise.race([font, new Promise(resolve => setTimeout(resolve, 2500))]);
   await build(fontReady);
   // Let the driver prepare the second scene while the sky is visible.
   renderer.compile(world.scene, camera);
   renderer.compile(finalQuad.scene, camera);
+  // Draw it once out of sight too, or sending the shrine to the graphics card stops the flight for a moment.
+  renderer.setRenderTarget(sceneTarget);
+  renderer.render(world.scene, camera);
+  renderer.setRenderTarget(null);
   keyboardEntry = await entry;
   const sky = stopIntro();
   skyStart = sky.time;

@@ -1,9 +1,9 @@
 // The home page, and what lies beyond the gate of the game: Hiroshige's Kiso valley under
 // falling snow. Each page link rides on an animal; a small torii leads to the game.
-import { weather } from './domain-landscape.js?v=24';
-import { livingPrint } from './domain-breeze.js?v=24';
-import { KISO } from './domain-prints.js?v=24';
-import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=24';
+import { weather } from './domain-landscape.js?v=25';
+import { livingPrint } from './domain-breeze.js?v=25';
+import { KISO } from './domain-prints.js?v=25';
+import { HERD, moveHerd, paintHerd } from './domain-animals.js?v=25';
 
 const EDGE = { left: 12, right: 1470, top: 12, bottom: 732 }; // inside the paper margin of the print
 // From phones to nearly square windows: how much of the print is in view, and the middle of the herd there.

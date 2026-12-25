@@ -1,6 +1,6 @@
 // The living print behind a reading page: which one, where the view travels, and its controls.
-import { livingPrint, forget } from './domain-breeze.js?v=24';
-import { KISO, PAGES } from './domain-prints.js?v=24';
+import { livingPrint, forget } from './domain-breeze.js?v=25';
+import { KISO, PAGES } from './domain-prints.js?v=25';
 
 const PRINTING = 1.6; // seconds
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };

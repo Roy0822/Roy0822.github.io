@@ -1,7 +1,7 @@
 // The five prints of the site, all by Utagawa Hiroshige, 1857-58, from the Cleveland Museum of Art (CC0).
 // Coordinates are in each print's own space, W x H. `ink` is explained in domain-breeze.js;
 // `life` adds what is drawn over the print; `from` and `to` are where the view starts and settles.
-import { weather } from './domain-landscape.js?v=24';
+import { weather } from './domain-landscape.js?v=25';
 
 const { sin, cos, PI, min, max, floor, hypot } = Math, TAU = PI * 2;
 const part = (x) => x - floor(x);
