@@ -4,7 +4,7 @@ Roy Tsai's static personal website. Open through an HTTP server (for example, `p
 
 ## Files
 
-- `index.html`: original academic content, navigation, accessible controls.
+- `garden.html` (the homepage until 2026-12-25): original academic content, navigation, accessible controls.
 - `garden.css`: portfolio typography, responsive layouts and exploration mode.
 - `garden.js`: materials, planted scene, lighting, camera and lifecycle.
 - `assets/`: locally hosted engine, controls, statue and surface maps.
