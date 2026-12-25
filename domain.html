@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Roy Tsai</title>
+<meta name="description" content="Roy Tsai, undergraduate at National Taiwan University, working on singing voice synthesis, generative music and cognitive science." />
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#080509" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="domain.css?v=10" />
+<noscript><style>.intro, .next { display: none } #reader:has(:target) {display:block} #reader section:target { display:block } .stage[data-phase="intro"] header { visibility: visible }</style></noscript>
+</head>
+<body>
+<main class="stage" id="stage" data-phase="intro">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <button class="intro" id="begin" type="button">
+    <span class="verse" lang="ja">たとえ神が沈黙しようとも、我が問いは終わらぬ。</span>
+    <span class="invitation">Click to enter</span>
+  </button>
+  <header class="mast">
+    <h1>Roy Tsai</h1>
+    <nav aria-label="Primary">
+      <a href="#about">About Me</a>
+      <a href="#research">Research</a>
+      <a href="#photography">Photography</a>
+      <a href="#notes">Course Notes</a>
+      <a href="#articles">Articles</a>
+    </nav>
+  </header>
+  <button class="action" id="charge" type="button" hidden>Hold</button>
+  <button class="action" id="close" type="button" hidden>Go back</button>
+  <p class="sr-only" role="status" id="status"></p>
+</main>
+
+<!-- These five sections also work as plain links with scripting disabled. -->
+<aside id="reader" aria-label="Roy Tsai">
+  <div class="reader-top">
+    <span class="inscription">Roy Tsai</span>
+    <a class="return" href="#stage"><span aria-hidden="true">←</span> Back to scene</a>
+    <nav aria-label="Pages">
+      <a href="#about">About Me</a>
+      <a href="#research">Research</a>
+      <a href="#photography">Photography</a>
+      <a href="#notes">Course Notes</a>
+      <a href="#articles">Articles</a>
+    </nav>
+  </div>
+  <div class="print-slot">
+    <figure class="woodcut">
+      <canvas id="landscape" role="img" aria-label="Snow falls on the Kiso River, its bridge and a waterfall in a woodblock print by Utagawa Hiroshige."></canvas>
+      <figcaption>
+        <a class="credit" href="https://www.clevelandart.org/art/1930.180" target="_blank" rel="noopener"
+           title="Mountain and River on the Kiso Road · The Cleveland Museum of Art, 1930.180">Hiroshige <span>·</span> 1857 ↗</a>
+        <button type="button" id="motion" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12m6-12v12"/></svg>
+          <span>Pause</span>
+        </button>
+        <button type="button" id="enlarge" aria-haspopup="dialog" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg>
+          <span>Full print</span>
+        </button>
+      </figcaption>
+    </figure>
+  </div>
+  <dialog id="triptych" aria-label="Mountain and River on the Kiso Road, full triptych"></dialog>
+  <div class="folio">
+
+    <div class="pages">
+      <section id="about" tabindex="-1" aria-labelledby="about-title">
+        <h2 data-number="01" id="about-title">About Me</h2>
+        <p class="lead">I’m Roy Tsai, an undergraduate studying Computer Science and Information Engineering at National Taiwan University.</p>
+        <p>I work with Prof. Yang in the Music and AI Lab. I’m interested in how computers learn to sing across languages and how people perceive and remember music.</p>
+        <p>Outside the lab, I dance, sing, play several instruments and take photographs.</p>
+        <div class="contact">
+          <a href="mailto:roytsai0822@gmail.com">roytsai0822@gmail.com ↗</a>
+          <a href="https://github.com/Roy0822">GitHub ↗</a>
+        </div>
+      </section>
+      <section id="research" tabindex="-1" aria-labelledby="research-title">
+        <h2 data-number="02" id="research-title">Research</h2>
+        <h3>Multilingual singing voice synthesis</h3>
+        <p>How can a singing voice model learn pronunciation across languages, especially when recordings in one language are scarce?</p>
+        <h3>Generative music &amp; audio editing</h3>
+        <p>I’m interested in models that can change one aspect of a recording, such as its style, while preserving the musical details a listener wants to keep.</p>
+        <h3>Cognitive science</h3>
+        <p>I study how attention, perception, memory and learning shape the way people interact with intelligent systems.</p>
+        <h3>Publications</h3>
+        <p>No publications listed yet.</p>
+      </section>
+      <section id="photography" tabindex="-1" aria-labelledby="photo-title">
+        <h2 data-number="03" id="photo-title">Photography</h2>
+        <div class="gallery">
+          <!-- Add a <figure><img loading="lazy" src="…" alt="…"><figcaption>…</figcaption></figure> for each photograph. -->
+        </div>
+        <p class="empty">No photographs published yet.</p>
+      </section>
+      <section id="notes" tabindex="-1" aria-labelledby="notes-title">
+        <h2 data-number="04" id="notes-title">Course Notes</h2>
+        <div class="entries">
+          <!-- Add a <details><summary>Course name</summary><p>Notes or a PDF link</p></details> for each course. -->
+        </div>
+        <p class="empty">No course notes published yet.</p>
+      </section>
+      <section id="articles" tabindex="-1" aria-labelledby="articles-title">
+        <h2 data-number="05" id="articles-title">Articles</h2>
+        <div class="entries">
+          <!-- Add an <article><h3>Title</h3><time datetime="YYYY-MM-DD">Date</time><p>…</p></article> for each piece. -->
+        </div>
+        <p class="empty">No articles published yet.</p>
+      </section>
+      <a class="next" href="#research"><span>Next</span> <b>Research</b> →</a>
+    </div>
+  </div>
+</aside>
+<script type="module" src="domain-pages.js?v=10"></script>
+<script defer src="assets/vendor/three.min.js"></script>
+<script defer src="assets/vendor/GLTFLoader.js"></script>
+<script type="module" src="domain.js?v=9"></script>
+</body>
+</html>
