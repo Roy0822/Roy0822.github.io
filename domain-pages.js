@@ -1,4 +1,4 @@
-import { winterPrint } from './domain-landscape.js?v=20';
+import { printRoom } from './domain-room.js?v=23';
 
 (() => {
   const reader = document.querySelector('#reader');
@@ -6,7 +6,7 @@ import { winterPrint } from './domain-landscape.js?v=20';
   const sections = [...reader.querySelectorAll('section')];
   const links = [...reader.querySelectorAll('nav a')];
   const next = reader.querySelector('.next');
-  const art = winterPrint(reader);
+  const art = printRoom(reader);
   let current = -1, previousFocus;
 
   function route() {
@@ -25,7 +25,6 @@ import { winterPrint } from './domain-landscape.js?v=20';
     }
     if (opening) {
       previousFocus=document.activeElement;
-      stage.dispatchEvent(new Event('reading'));
       stage.inert=true;
     }
     const following=links[(index+1)%links.length];
@@ -38,7 +37,7 @@ import { winterPrint } from './domain-landscape.js?v=20';
     reader.scrollTop=0;
     requestAnimationFrame(()=>{ reader.scrollTop=0; });
     sections[index].focus({preventScroll:true});
-    art.show(index);
+    art.show(sections[index].id);
   }
   // A reader visit is a single history entry, so Back always restores the scene.
   document.addEventListener('click',e=>{

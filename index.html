@@ -9,17 +9,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="domain.css?v=20" />
-<noscript><style>.intro, .next { display: none } #reader:has(:target) {display:block} #reader section:target { display:block } .stage[data-phase="intro"] header { visibility: visible }</style></noscript>
+<link rel="stylesheet" href="domain.css?v=23" />
+<noscript><style>.next { display: none } #reader:has(:target) {display:block} #reader section:target { display:block } .mast { background: #14171dcc } .mast nav { visibility: visible !important }</style></noscript>
 </head>
 <body>
-<main class="stage" id="stage" data-phase="intro">
-  <canvas id="world" aria-hidden="true"></canvas>
+<main class="stage" id="stage" data-phase="press">
   <canvas id="valley" aria-hidden="true"></canvas>
-  <button class="intro" id="begin" type="button">
-    <span class="verse" lang="ja">たとえ神が沈黙しようとも、我が問いは終わらぬ。</span>
-    <span class="invitation">Click to enter</span>
-  </button>
   <header class="mast">
     <h1>Roy Tsai</h1>
     <nav aria-label="Primary">
@@ -28,11 +23,9 @@
       <a href="#photography" data-page="Photography">Photography</a>
       <a href="#notes" data-page="Course Notes">Course Notes</a>
       <a href="#articles" data-page="Articles">Articles</a>
+      <a href="game.html" data-page="Play">Play</a>
     </nav>
   </header>
-  <button class="action" id="charge" type="button" hidden>Hold</button>
-  <button class="action" id="close" type="button" hidden>Go back</button>
-  <p class="sr-only" role="status" id="status"></p>
 </main>
 
 <!-- These five sections also work as plain links with scripting disabled. -->
@@ -53,7 +46,7 @@
       <canvas id="landscape" role="img" aria-label="Snow falls on the Kiso River, its bridge and a waterfall in a woodblock print by Utagawa Hiroshige."></canvas>
       <figcaption>
         <a class="credit" href="https://www.clevelandart.org/art/1930.180" target="_blank" rel="noopener"
-           title="Mountain and River on the Kiso Road · The Cleveland Museum of Art, 1930.180 (joints between the three sheets retouched)">Hiroshige <span>·</span> 1857 ↗</a>
+           title="Mountain and River on the Kiso Road, The Cleveland Museum of Art, 1930.180 (restored)">Hiroshige, 1857</a>
         <button type="button" id="motion" hidden>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12m6-12v12"/></svg>
           <span>Pause</span>
@@ -115,9 +108,7 @@
     </div>
   </div>
 </aside>
-<script type="module" src="domain-pages.js?v=20"></script>
-<script defer src="assets/vendor/three.min.js"></script>
-<script defer src="assets/vendor/GLTFLoader.js"></script>
-<script type="module" src="domain.js?v=20"></script>
+<script type="module" src="domain-pages.js?v=23"></script>
+<script type="module" src="domain-home.js?v=23"></script>
 </body>
 </html>

@@ -2,13 +2,9 @@
 // Cleveland Museum of Art, 1930.180, Open Access.
 // https://www.clevelandart.org/art/1930.180
 // Coordinates below are in the 1500-unit-wide print, before framing.
-import { livingPrint } from './domain-breeze.js?v=20';
-
 export const W = 1500, H = W * 1698/3400;
 const TAU = Math.PI*2;
 const part = x => x-Math.floor(x);
-const smooth = x => x*x*(3-2*x);
-const focus = [1,0,.54,.16,1];
 
 // between: painted after the river and before the falling snow
 export function weather(ctx, between) {
@@ -149,116 +145,5 @@ export function weather(ctx, between) {
       ctx.fill();
     }
     ctx.globalAlpha=1;
-  };
-}
-
-export function winterPrint(reader) {
-  const canvas=reader.querySelector('#landscape');
-  const slot=reader.querySelector('.print-slot');
-  const figure=slot.querySelector('figure');
-  const motion=reader.querySelector('#motion');
-  const enlarge=reader.querySelector('#enlarge');
-  const dialog=reader.querySelector('dialog');
-  const ctx=canvas.getContext('2d',{alpha:false});
-  const paint=weather(ctx);
-  let print=null;
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let running=!reduced.matches, ready=false, asked=false, visible=true, chapter=-1;
-  let time=0, last=0, frame=0, pan=0, from=0, moved=0;
-
-  function draw() {
-    if (!ready || chapter<0 || !canvas.width || !canvas.height) return;
-    const scale=Math.max(canvas.width/W,canvas.height/H);
-    const width=canvas.width/scale, height=canvas.height/scale;
-    const progress=running ? smooth(Math.min(1,(time-moved)/1.85)) : 1;
-    pan=from+(focus[chapter]-from)*progress;
-    const left=dialog.open ? 0 : (W-width)*pan;
-    const top=(H-height)*.5;
-    ctx.setTransform(scale,0,0,scale,-left*scale,-top*scale);
-    print(ctx,time);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(12,11,W-25,H-26);
-    ctx.clip();
-    paint(time,left,left+width);
-    ctx.restore();
-  }
-  function tick(now) {
-    if (now-last>=32) {
-      if(last) time+=Math.min(.1,(now-last)/1000);
-      last=now;
-      draw();
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  function sync() {
-    cancelAnimationFrame(frame);
-    last=0;
-    if(chapter<0 || !ready || document.hidden || !visible) return;
-    draw();
-    if(running) frame=requestAnimationFrame(tick);
-  }
-  function size() {
-    if(chapter<0 || !ready) return;
-    const {width,height}=canvas.getBoundingClientRect();
-    const ratio=Math.min(devicePixelRatio,2,Math.sqrt(2400000/Math.max(1,width*height)));
-    canvas.width=Math.round(width*ratio);
-    canvas.height=Math.round(height*ratio);
-    sync();
-  }
-  function play(active) {
-    running=active;
-    motion.querySelector('span').textContent=running?'Pause':'Play';
-    motion.querySelector('path').setAttribute('d',running?'M7 4v12m6-12v12':'M6 3l10 7-10 7Z');
-    sync();
-  }
-  function layout(expanded) {
-    (expanded?dialog:slot).append(figure);
-    enlarge.querySelector('span').textContent=expanded?'Close':'Full print';
-    enlarge.querySelector('path').setAttribute('d',expanded?'M4 4l12 12M16 4 4 16':'M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5');
-    size();
-  }
-  enlarge.addEventListener('click',()=>{
-    if(dialog.open) dialog.close();
-    else {
-      slot.style.minHeight=slot.offsetHeight+'px';
-      dialog.showModal();
-      layout(true);
-      enlarge.focus({preventScroll:true});
-    }
-  });
-  dialog.addEventListener('click',e=>{if(e.target===dialog) dialog.close();});
-  dialog.addEventListener('close',()=>{
-    layout(false);
-    slot.style.minHeight='';
-    if(chapter>=0) enlarge.focus({preventScroll:true});
-  });
-  motion.addEventListener('click',()=>play(!running));
-  reduced.addEventListener('change',()=>play(!reduced.matches));
-  document.addEventListener('visibilitychange',sync);
-  new ResizeObserver(size).observe(canvas);
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(canvas);
-  play(running);
-  return {
-    show(index) {
-      if(!asked) {
-        asked=true;
-        livingPrint().then(found=>{
-          print=found;
-          ready=true;
-          motion.hidden=enlarge.hidden=false;
-          size();
-        },()=>{}); // without it the still print in domain.css remains
-      }
-      from=chapter<0 ? focus[index] : pan;
-      chapter=index;
-      moved=time;
-      size();
-    },
-    hide() {
-      chapter=-1;
-      if(dialog.open) dialog.close();
-      sync();
-    }
   };
 }

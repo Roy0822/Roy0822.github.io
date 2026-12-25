@@ -1,12 +1,12 @@
-import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step } from './domain-state.js?v=20';
-import { showIntro, skyShader } from './domain-intro.js?v=20';
-import { waveShader, createSparks } from './domain-wave.js?v=20';
-import { createHand } from './domain-hand.js?v=20';
-import { createVoid } from './domain-void.js?v=20';
-import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=20';
+import { FEEL, chargedAt, orbRadius, awaken, reveal, cancel, close, crossing, flight, flightRadius, initial, journey, press, release, step, timing } from './domain-state.js?v=23';
+import { showIntro, skyShader } from './domain-intro.js?v=23';
+import { waveShader, createSparks } from './domain-wave.js?v=23';
+import { createHand } from './domain-hand.js?v=23';
+import { createVoid } from './domain-void.js?v=23';
+import { SPELL_FONT, SPELL_TEXT, START, createWorld } from './domain-world.js?v=23';
 
 const T = THREE, $ = (id) => document.getElementById(id);
-const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), closeButton = $('close'), status = $('status');
+const stage = $('stage'), canvas = $('world'), chargeButton = $('charge'), closeButton = $('close'), status = $('status'), score = $('score');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const spot = new T.Vector3();
 const HORIZON = -.38; // where the gate sits in the plate, in half-heights from the centre
@@ -159,7 +159,7 @@ async function build(fontReady) {
     uAspect: { value: 1 }, uTravel: { value: 0 }, uWalked: { value: 0 }, uBurstAge: { value: -1 }, uImpact: { value: false }, uValley: { value: null },
   };
   renderer.setClearColor(0, 0);
-  const background = new T.TextureLoader().loadAsync('assets/domain/onnen.webp');
+  const background = new T.TextureLoader().loadAsync('assets/domain/corridor.webp');
   let texture;
   [world, hand, beyond, texture] = await Promise.all([createWorld(shared, fontReady), createHand(shared), createVoid(stage), background]);
   sparks = createSparks(shared);
@@ -215,7 +215,7 @@ function setPhase(next) {
   }
   if (state.phase === 'open') status.textContent = 'The seal breaks. You pass through the opening.';
   if (state.phase === 'void') {
-    status.textContent = 'You are through. Snow falls on the Kiso valley, and five animals lead to the pages.';
+    status.textContent = `You are through. ${score.textContent}. Snow falls on the Kiso valley, and five animals lead to the pages.`;
     closeButton.focus({ preventScroll: true });
   }
   if (state.phase === 'closing') status.textContent = 'Back at the start.';
@@ -232,17 +232,17 @@ function startHold(at) {
 }
 function finishHold(at) {
   if (pressStart === null) return;
-  setPhase(release(chargedAt((at - pressStart) / 1000)));
+  const seconds = (at - pressStart) / 1000;
+  setPhase(release(chargedAt(seconds)));
+  if (state.phase === 'strike') {
+    const now = timing(seconds), best = Math.max(now, +localStorage.getItem('best-timing') || 0);
+    localStorage.setItem('best-timing', best);
+    score.textContent = `Timing ${now}, best ${best}`;
+  }
   pressStart = null;
 }
 
 function frame(now) {
-  // Keep the current scene suspended while reading a page.
-  if (stage.inert) {
-    last = now;
-    requestAnimationFrame(frame);
-    return;
-  }
   const raw = (now - last) / 1000, dt = Math.min(Math.max(raw, .001), .1); // never 0: speeds divide by it
   last = now;
   // The stationary half-second follows real time even on slow renderers.
@@ -388,7 +388,6 @@ function listen() {
   const drop = () => { pointer = null; keyDown = false; clearTimeout(timer); pressStart = null; setPhase(cancel(state)); };
   addEventListener('pointercancel', (e) => { if (e.pointerId === pointer) drop(); });
   addEventListener('blur', drop);
-  stage.addEventListener('reading',drop);
   document.addEventListener('visibilitychange', () => { last = performance.now(); drop(); });
   addEventListener('pointermove', (e) => { aim = [e.clientX / view.w * 2 - 1, 1 - e.clientY / view.h * 2]; });
   stage.addEventListener('contextmenu', (e) => { if (!isControl(e.target)) e.preventDefault(); }); // long press on Android
@@ -412,7 +411,7 @@ function listen() {
     timer = setTimeout(() => finishHold(performance.now()), FEEL.chargeTime * 1000);
   });
   closeButton.addEventListener('click', () => setPhase(close(state)));
-  addEventListener('keydown', (e) => { if (!stage.inert && e.key === 'Escape') setPhase(close(state)); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setPhase(close(state)); });
   addEventListener('resize', resize);
 }
 
@@ -428,8 +427,6 @@ const entry = new Promise(resolve => begin.addEventListener('click', e => {
 }, { once: true }));
 
 try {
-  // Shared links to reading pages do not need the 3D assets.
-  if (stage.inert) await new Promise(resolve => stage.addEventListener('resume', resolve, {once:true}));
   renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   if (!renderer.capabilities.isWebGL2) throw new Error('WebGL 2 is needed');
   stopIntro = showIntro(renderer, quad, FULLSCREEN, NOISE, stage, calm);

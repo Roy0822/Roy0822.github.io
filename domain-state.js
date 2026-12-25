@@ -1,9 +1,9 @@
 // Feel lives here: tune these, then run `node domain-state.test.mjs`.
 export const FEEL = {
   awaken: 3.3, // eclipse to open hands
-  chargeTime: 5, // seconds from empty to full
+  chargeTime: 2.5, // seconds from empty to full
   drainTime: 0.45, // seconds from full to empty when let go too early
-  threshold: 3 / 5, // release after at least three seconds
+  threshold: 3 / 5, // release after at least a second and a half
   travel: 2.6, // follow the sphere to the gate
   sealPause: 0.5, // let the tear in the seal settle before crossing
   enter: 2.05, // through the gate and into the white
@@ -22,6 +22,9 @@ export function chargedAt(seconds) {
   const t = Math.min(FEEL.chargeTime, Math.max(0, seconds));
   return { phase: 'charging', charge: Math.min(1, Math.round(t * 1e9) / (1e9 * FEEL.chargeTime)), t };
 }
+
+// The game: let go at the very moment the light is full. 100 at that moment, 0 a second away from it.
+export const timing = (seconds) => Math.round(100 * Math.max(0, 1 - Math.abs(seconds - FEEL.chargeTime)));
 
 // Same radius for the light and both hands, in half-screen heights.
 export const orbRadius = charge => .164 + (.66 - .164) * charge;

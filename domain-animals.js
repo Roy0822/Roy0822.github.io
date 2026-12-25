@@ -273,6 +273,23 @@ function kite(c, { time, clock, alert }) {
   c.restore();
 }
 
+// A small vermilion gate in the snow: the way to the game.
+function torii(c, { time, alert }) {
+  c.fillStyle = '#a83a26';
+  sharp(c, [[-21, 0], [-16.6, 0], [-14.6, -50], [-18, -50]]);
+  sharp(c, [[21, 0], [16.6, 0], [14.6, -50], [18, -50]]);
+  sharp(c, [[-25, -39], [25, -39], [25, -34.6], [-25, -34.6]]);
+  sharp(c, [[-2, -50], [2, -50], [2, -38], [-2, -38]]);
+  sharp(c, [[-29, -53], [29, -53], [28, -48.6], [-28, -48.6]]);
+  c.fillStyle = INK;
+  c.beginPath();
+  c.moveTo(-34, -61); c.quadraticCurveTo(0, -53.5, 34, -61); c.lineTo(31, -53.6); c.quadraticCurveTo(0, -50, -31, -53.6); c.fill();
+  sharp(c, [[-22.4, 1], [-15.4, 1], [-15.8, -5], [-21.8, -5]]);
+  sharp(c, [[22.4, 1], [15.4, 1], [15.8, -5], [21.8, -5]]);
+  c.fillStyle = '#fffdf6';
+  for (const x of [-9, 0, 9]) placed(c, [x, -34.6], sin(time * 1.7 + x) * (.1 + alert * .25), () => sharp(c, [[-1.8, 0], [1.8, 0], [.6, 4], [2.8, 4.6], [.4, 11], [-.6, 6], [-2.6, 5.4]]));
+}
+
 // Where each stands on the print (1500 units across) and its size, by the shape of
 // the window; `wide` where a shape is not named. box: the area that takes the pointer.
 export const HERD = [
@@ -284,10 +301,11 @@ export const HERD = [
   { page: 'notes', draw: horse, box: [-56, -106, 66, 6], sun: [4, -56, 60], wide: [1118, 511, .8], square: [1118, 511, .66], tall: [1150, 512, .62], length: 175,
     at: a => { const s = horseAt(a.clock, a.length); return [s.x, s.x * .15, s.face]; } },
   { page: 'articles', draw: crane, box: [-38, -112, 48, 6], sun: [0, -58, 52], wide: [432, 606, 1.06], broad: [738, 624, .96], square: [752, 624, .84], tall: [1030, 605, .84] },
+  { page: 'game', draw: torii, box: [-38, -66, 38, 6], sun: [0, -34, 44], wide: [470, 232, .95], broad: [626, 250, .9], square: [690, 236, .8], tall: [1046, 432, .8] },
 ].map((animal, i) => ({ length: 0, at: () => [0, 0, 1], ...animal, clock: i * 3.1, alert: 0, x: 0, y: 0, size: 1 }));
 
-export function moveHerd(dt, time, shape, chosen) {
-  for (const a of HERD) {
+export function moveHerd(herd, dt, time, shape, chosen) {
+  for (const a of herd) {
     a.alert = dt ? a.alert + ((a.page === chosen) - a.alert) * min(1, dt * 7) : +(a.page === chosen);
     a.clock += dt * (a.airborne?.(a.clock) ? 1 : 1 - a.alert); // it waits for you, unless it is in the middle of a leap
     a.shape = shape; a.time = time;
@@ -298,8 +316,8 @@ export function moveHerd(dt, time, shape, chosen) {
   }
 }
 
-export function paintHerd(c) {
-  for (const a of HERD) {
+export function paintHerd(herd, c) {
+  for (const a of herd) {
     c.save();
     c.translate(a.x, a.y);
     c.scale(a.size, a.size);
